@@ -17,6 +17,10 @@ const (
 	DEFT_VAL_APPNAME = "app"
 	// PARAMS_KEY_APPNAME 实例名字KEY
 	PARAMS_KEY_APPNAME = "app.name"
+
+	// PARAMS_KEY_INSTANCE_ID 实例ID
+	PARAMS_KEY_INSTANCE_ID = "app.instance-id"
+
 	// ERR_MSG_MODULE_NOT_FOUND 模块未找到
 	ERR_MSG_MODULE_NOT_FOUND = "the module was not found, model: %s"
 )

@@ -117,6 +117,11 @@ func (b *QueryConditionBuilder) Like(key string, value any) *QueryConditionBuild
 	return b.AddCondition(key, sqlconditions.LIKE, value)
 }
 
+// Neq Not 条件
+func (b *QueryConditionBuilder) Neq(key string, value any) *QueryConditionBuilder {
+	return b.Not(key, value)
+}
+
 // Not Not 条件
 func (b *QueryConditionBuilder) Not(key string, value any) *QueryConditionBuilder {
 	return b.AddCondition(key, sqlconditions.NOT, value)
@@ -145,6 +150,11 @@ func (b *QueryConditionBuilder) LessThanEqual(key string, value any) *QueryCondi
 // In In 条件
 func (b *QueryConditionBuilder) In(key string, value []any) *QueryConditionBuilder {
 	return b.AddCondition(key, sqlconditions.IN, value)
+}
+
+// NotIn NotIn 条件
+func (b *QueryConditionBuilder) NotIn(key string, value []any) *QueryConditionBuilder {
+	return b.AddCondition(key, sqlconditions.NOT_IN, value)
 }
 
 // Between Between 条件

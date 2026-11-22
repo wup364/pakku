@@ -38,8 +38,8 @@ func TestQueryConditionBuilder(t *testing.T) {
 			{
 				Condition: "AND",
 				Items: []QueryConditionItem{
-					{Key: "status", Condition: "IN", Value: []interface{}{"active", "pending"}},
-					{Key: "created_at", Condition: "BETWEEN", Value: []interface{}{"2024-01-01", "2024-12-31"}},
+					{Key: "status", Condition: "IN", Value: []any{"active", "pending"}},
+					{Key: "created_at", Condition: "BETWEEN", Value: []any{"2024-01-01", "2024-12-31"}},
 				},
 			},
 		},
@@ -128,7 +128,7 @@ func TestGetSQLConditionAndParams(t *testing.T) {
 
 	// 期望的 SQL 查询条件
 	expectedSQL := "(age > ? OR name LIKE ?) AND (status IN (?, ?) AND created_at BETWEEN ? AND ?) ORDER BY created_at ASC LIMIT 10 OFFSET 0"
-	expectedParams := []interface{}{30, "%John%", "active", "pending", "2024-01-01", "2024-12-31"}
+	expectedParams := []any{30, "%John%", "active", "pending", "2024-01-01", "2024-12-31"}
 
 	// 检查 SQL 查询语句
 	if conditionSqlAndParams.ConditionSql != expectedSQL {
@@ -150,7 +150,7 @@ func TestGetSQLConditionAndParams(t *testing.T) {
 	}
 
 	expectedSQL2 := "name = ?"
-	expectedParams2 := []interface{}{"Alice"}
+	expectedParams2 := []any{"Alice"}
 
 	// 检查 SQL 查询语句
 	if conditionSqlAndParams2.BaseConditionSql != expectedSQL2 {
@@ -172,7 +172,7 @@ func TestGetSQLConditionAndParams(t *testing.T) {
 	}
 
 	expectedSQL3 := "status IN (?, ?)"
-	expectedParams3 := []interface{}{"active", "pending"}
+	expectedParams3 := []any{"active", "pending"}
 
 	// 检查 SQL 查询语句
 	if conditionSqlAndParams3.ConditionSql != expectedSQL3 {
@@ -194,7 +194,7 @@ func TestGetSQLConditionAndParams(t *testing.T) {
 	}
 
 	expectedSQL4 := "created_at BETWEEN ? AND ?"
-	expectedParams4 := []interface{}{"2024-01-01", "2024-12-31"}
+	expectedParams4 := []any{"2024-01-01", "2024-12-31"}
 
 	// 检查 SQL 查询语句
 	if conditionSqlAndParams4.ConditionSql != expectedSQL4 {
@@ -222,7 +222,7 @@ func TestGetSQLConditionAndParams(t *testing.T) {
 	}
 
 	expectedSQL5 := "(age > ? AND name LIKE ?) AND (status IN (?, ?) OR created_at BETWEEN ? AND ?)"
-	expectedParams5 := []interface{}{30, "%John%", "active", "pending", "2024-01-01", "2024-12-31"}
+	expectedParams5 := []any{30, "%John%", "active", "pending", "2024-01-01", "2024-12-31"}
 
 	// 检查 SQL 查询语句
 	if conditionSqlAndParams5.ConditionSql != expectedSQL5 {

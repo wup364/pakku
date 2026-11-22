@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2019 WuPeng <wup364@outlook.com>.
 
-// 文件工具
+// 日志
 
 package logs
 
@@ -26,6 +26,7 @@ func Panicf(format string, v ...any) {
 	s := fmt.Sprintf(format+"\n", v...)
 	if loggerLeve >= LOG_LEVEL_ERROR {
 		logE.Output(2, s)
+		logWithStackInfo(2)
 	}
 	panic(s)
 }
@@ -35,6 +36,7 @@ func Panic(v ...any) {
 	s := fmt.Sprintln(v...)
 	if loggerLeve >= LOG_LEVEL_ERROR {
 		logE.Output(2, s)
+		logWithStackInfo(2)
 	}
 	panic(s)
 }

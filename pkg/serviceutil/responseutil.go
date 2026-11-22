@@ -27,66 +27,62 @@ type BusinessError interface {
 }
 
 // SendSuccess 返回成功结果 httpCode=200, code=OK
-func SendSuccess(w http.ResponseWriter, data any) {
-	SendSuccessResponse(w, http.StatusOK, "SUCCESS", data)
+func SendSuccess(w http.ResponseWriter, data any) error {
+	return SendSuccessResponse(w, http.StatusOK, "SUCCESS", data)
 }
 
 // SendBusinessError 返回业务错误 httpCode=200,
 // code值为默认为BUSINESS_ERROR, 若error实现了CustomError接口, 则使用CustomError.ErrorCode值
-func SendBusinessError(w http.ResponseWriter, err error) {
+func SendBusinessError(w http.ResponseWriter, err error) error {
 	if cr, ok := err.(utypes.CustomError); ok && len(cr.ErrorCode()) > 0 {
-		SendBusinessErrorAndCode(w, cr.ErrorCode(), err.Error())
+		return SendBusinessErrorAndCode(w, cr.ErrorCode(), err.Error())
 	} else {
-		SendBusinessErrorAndCode(w, "BUSINESS_ERROR", err.Error())
+		return SendBusinessErrorAndCode(w, "BUSINESS_ERROR", err.Error())
 	}
 }
 
 // SendBadRequest 返回400错误, code=BAD_REQUEST
-func SendBadRequest(w http.ResponseWriter, msg string) {
-	SendErrorResponse(w, http.StatusBadRequest, "BAD_REQUEST", msg)
+func SendBadRequest(w http.ResponseWriter, msg string) error {
+	return SendErrorResponse(w, http.StatusBadRequest, "BAD_REQUEST", msg)
 }
 
 // SendServerError 返回500错误, code=SERVER_ERROR
-func SendServerError(w http.ResponseWriter, msg string) {
-	SendErrorResponse(w, http.StatusInternalServerError, "SERVER_ERROR", msg)
+func SendServerError(w http.ResponseWriter, msg string) error {
+	return SendErrorResponse(w, http.StatusInternalServerError, "SERVER_ERROR", msg)
 }
 
 // SendUnauthorized 返回401错误, code=UNAUTHORIZED
-func SendUnauthorized(w http.ResponseWriter, msg string) {
-	SendErrorResponse(w, http.StatusUnauthorized, "UNAUTHORIZED", msg)
+func SendUnauthorized(w http.ResponseWriter, msg string) error {
+	return SendErrorResponse(w, http.StatusUnauthorized, "UNAUTHORIZED", msg)
 }
 
 // SendForbidden 返回403错误, code=FORBIDDEN
-func SendForbidden(w http.ResponseWriter, msg string) {
-	SendErrorResponse(w, http.StatusForbidden, "FORBIDDEN", msg)
+func SendForbidden(w http.ResponseWriter, msg string) error {
+	return SendErrorResponse(w, http.StatusForbidden, "FORBIDDEN", msg)
 }
 
 // SendBusinessErrorAndCode 返回业务错误 httpCode=200, code=errCode参数
-func SendBusinessErrorAndCode(w http.ResponseWriter, errCode string, msg string) {
-	SendErrorResponse(w, http.StatusOK, errCode, msg)
+func SendBusinessErrorAndCode(w http.ResponseWriter, errCode string, msg string) error {
+	return SendErrorResponse(w, http.StatusOK, errCode, msg)
 }
 
 // SendSuccessResponse 返回成功结果
-func SendSuccessResponse(w http.ResponseWriter, statusCode int, bizCode string, data any) {
+func SendSuccessResponse(w http.ResponseWriter, statusCode int, bizCode string, data any) error {
 	w.Header().Set("Content-type", "application/json;charset=utf-8")
 	w.WriteHeader(statusCode)
-	w.Write(BuildHttpResponse(bizCode, "T", data, ""))
+	return WriteHttpResponse(w, bizCode, "T", data, "")
 }
 
 // SendErrorResponse 返回失败结果
-func SendErrorResponse(w http.ResponseWriter, statusCode int, errCode string, msg string) {
+func SendErrorResponse(w http.ResponseWriter, statusCode int, errCode string, msg string) error {
 	w.Header().Set("Content-type", "application/json;charset=utf-8")
 	w.WriteHeader(statusCode)
-	w.Write(BuildHttpResponse(errCode, "F", nil, msg))
+	return WriteHttpResponse(w, errCode, "F", nil, msg)
 }
 
-// BuildHttpResponse 构建返回json
-func BuildHttpResponse(code string, flag string, data any, msg string) []byte {
-	bt, err := json.Marshal(HTTPResponse{Code: code, Flag: flag, Data: data, Message: msg})
-	if nil != err {
-		return []byte(err.Error())
-	}
-	return bt
+// WriteHttpResponse 写入Json数据
+func WriteHttpResponse(w http.ResponseWriter, code string, flag string, data any, msg string) error {
+	return json.NewEncoder(w).Encode(HTTPResponse{Code: code, Flag: flag, Data: data, Message: msg})
 }
 
 // Parse2HTTPResponse json转对象

@@ -510,19 +510,29 @@ func GetSHA256(r io.Reader) (string, error) {
 
 // FormatFileSize 字节的单位转换 保留两位小数
 func FormatFileSize(fileSize int64) (size string) {
-	if fileSize < 1024 {
-		return fmt.Sprintf("%.2fB", float64(fileSize)/float64(1))
-	} else if fileSize < (1024 * 1024) {
-		return fmt.Sprintf("%.2fKB", float64(fileSize)/float64(1024))
-	} else if fileSize < (1024 * 1024 * 1024) {
-		return fmt.Sprintf("%.2fMB", float64(fileSize)/float64(1024*1024))
-	} else if fileSize < (1024 * 1024 * 1024 * 1024) {
-		return fmt.Sprintf("%.2fGB", float64(fileSize)/float64(1024*1024*1024))
-	} else if fileSize < (1024 * 1024 * 1024 * 1024 * 1024) {
-		return fmt.Sprintf("%.2fTB", float64(fileSize)/float64(1024*1024*1024*1024))
-	} else {
-		return fmt.Sprintf("%.2fEB", float64(fileSize)/float64(1024*1024*1024*1024*1024))
+	if fileSize < 0 {
+		// 避免 math.MinInt64 取负溢出
+		return "-" + FormatFileSizeU(uint64(-(fileSize+1))+1)
 	}
+	return FormatFileSizeU(uint64(fileSize))
+}
+
+// FormatFileSizeU 字节的单位转换, 保留两位小数
+func FormatFileSizeU(fileSize uint64) (size string) {
+	const unit = 1024
+	if fileSize < unit {
+		return fmt.Sprintf("%.2fB", float64(fileSize))
+	}
+
+	units := [...]string{"KB", "MB", "GB", "TB", "PB", "EB"}
+	div, exp := uint64(unit), 0
+
+	// exp 上限保证 div 最大为 1024^6(EB), 不会溢出 uint64
+	for n := fileSize / unit; n >= unit && exp < len(units)-1; n /= unit {
+		div *= unit
+		exp++
+	}
+	return fmt.Sprintf("%.2f%s", float64(fileSize)/float64(div), units[exp])
 }
 
 // PathExist 路径已经存在的错误

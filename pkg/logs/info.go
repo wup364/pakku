@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2019 WuPeng <wup364@outlook.com>.
 
-// 文件工具
+// 日志
 
 package logs
 

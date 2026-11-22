@@ -98,6 +98,15 @@ func (se *SqlExecutor4Tx) Complete() (err error) {
 	return
 }
 
+// RollbackSilenceIfNotCommitted 回滚事务, 如果没有提交成功, 不返回错误, 仅记录日志
+func (se *SqlExecutor4Tx) RollbackSilenceIfNotCommitted() {
+	if err := se.RollbackIfNotCommitted(); nil != err && err != ErrTxClosed {
+		logs.Error(err)
+	} else {
+		se.tx = nil
+	}
+}
+
 // RollbackSilence 回滚事务, 不返回错误, 仅记录日志
 func (se *SqlExecutor4Tx) RollbackSilence() {
 	if err := se.Rollback(); nil != err && !se.committed {
@@ -131,4 +140,19 @@ func (se *SqlExecutor4Tx) Rollback() error {
 		return ErrTxClosed
 	}
 	return se.tx.Rollback()
+}
+
+// RollbackIfNotCommitted 回滚事务, 如果没有提交成功
+func (se *SqlExecutor4Tx) RollbackIfNotCommitted() error {
+	se.mutex.Lock()
+	defer se.mutex.Unlock()
+
+	if nil == se.tx {
+		return ErrTxClosed
+	}
+
+	if !se.committed {
+		return se.tx.Rollback()
+	}
+	return nil
 }

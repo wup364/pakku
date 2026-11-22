@@ -16,6 +16,7 @@ import (
 func NewDefault(name string) ipakku.Loader {
 	loader := New(name)
 	loader.SetParam(ipakku.PARAMS_KEY_APPNAME, name)
+	loader.SetParam(ipakku.PARAMS_KEY_INSTANCE_ID, loader.GetInstanceID())
 	loader.SetModuleInfoRecorder(ipakku.PakkuConf.GetModuleInfoRecorderImplement())
 
 	// 默认监听器列表

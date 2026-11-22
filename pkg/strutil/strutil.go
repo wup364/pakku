@@ -330,8 +330,8 @@ func GetPlaceholder(placeholder, joinstr string, len int) (res string) {
 	return res
 }
 
-// ToInterface string类型转interface类型
-func ToInterface(input ...string) []any {
+// ToAnys string类型转any类型
+func ToAnys(input ...string) []any {
 	output := make([]any, len(input))
 	if leni := len(input); leni > 0 {
 		for i := 0; i < leni; i++ {
@@ -406,6 +406,16 @@ func ArrayFilter[T any](array []T, test func(T) bool) []T {
 		}
 	}
 	return result
+}
+
+// ArrayContain 接收一个切片和一个测试条件函数，返回是包含
+func ArrayContain[T any](array []T, test func(T) bool) bool {
+	for i := 0; i < len(array); i++ {
+		if test(array[i]) {
+			return true
+		}
+	}
+	return false
 }
 
 // List2Array list对象转数组

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2019 WuPeng <wup364@outlook.com>.
 
-// 文件工具
+// 日志
 
 package logs
 
 import (
-	"io"
 	"log"
 	"os"
 )
@@ -30,17 +29,3 @@ var (
 	logE       = log.New(os.Stderr, "[ERROR] ", log.Ldate|log.Ltime|log.Lmsgprefix|log.Llongfile)
 	logEStack  = log.New(os.Stderr, "", log.Lmsgprefix)
 )
-
-// SetOutput 设置输出-info, warn, debug, error
-func SetOutput(w io.Writer) {
-	logD.SetOutput(w)
-	logE.SetOutput(w)
-	logI.SetOutput(w)
-	logW.SetOutput(w)
-	logEStack.SetOutput(w)
-}
-
-// SetLoggerLevel NONE DEBUG INFO WARN ERROR
-func SetLoggerLevel(lv LoggerLeve) {
-	loggerLeve = lv
-}

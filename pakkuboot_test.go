@@ -7,6 +7,7 @@ package pakku
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/wup364/pakku/ipakku"
@@ -55,5 +56,33 @@ func TestNewApplication(t *testing.T) {
 func checkError(err error) {
 	if nil != err {
 		panic(err)
+	}
+}
+
+// TestResolveBannerPlaceholders 测试banner文本中的变量占位符替换
+func TestResolveBannerPlaceholders(t *testing.T) {
+	boot := NewApplication("app-banner-test").(*ApplicationBootBuilder)
+	boot.loader.SetParam("app.version", "1.2.3")
+
+	banner := "name=${app.name} ver=${app.version} inst=${app.instance-id} pid=${pid} cwd=${cwd} unknown=${no.such.key}"
+	result := boot.resolveBannerPlaceholders(banner)
+
+	if !strings.Contains(result, "name=app-banner-test") {
+		t.Errorf("app.name not resolved: %s", result)
+	}
+	if !strings.Contains(result, "ver=1.2.3") {
+		t.Errorf("app.version not resolved: %s", result)
+	}
+	if !strings.Contains(result, "inst="+boot.loader.GetInstanceID()) {
+		t.Errorf("app.instance-id not resolved: %s", result)
+	}
+	if strings.Contains(result, "${pid}") {
+		t.Errorf("pid not resolved: %s", result)
+	}
+	if strings.Contains(result, "${cwd}") {
+		t.Errorf("cwd not resolved: %s", result)
+	}
+	if !strings.Contains(result, "unknown=${no.such.key}") {
+		t.Errorf("unknown key should keep placeholder: %s", result)
 	}
 }

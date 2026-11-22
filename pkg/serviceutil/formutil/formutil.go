@@ -34,7 +34,7 @@ func NewFormBinderWithTagName(tagName string) *FormBinder {
 }
 
 // validateInput 验证绑定的输入参数
-func (b *FormBinder) validateInput(r *http.Request, obj interface{}) (reflect.Value, error) {
+func (b *FormBinder) validateInput(r *http.Request, obj any) (reflect.Value, error) {
 	if r == nil {
 		return reflect.Value{}, fmt.Errorf("request is nil")
 	}
@@ -73,7 +73,7 @@ func (b *FormBinder) validateRequiredField(formTag, value string, required bool)
 //   - form:"name"       参数名
 //   - default:"value"   默认值
 //   - required:"true"   是否必须
-func (b *FormBinder) Bind(r *http.Request, obj interface{}) error {
+func (b *FormBinder) Bind(r *http.Request, obj any) error {
 	value, err := b.validateInput(r, obj)
 	if err != nil {
 		return err

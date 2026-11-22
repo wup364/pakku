@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -41,6 +42,9 @@ func NewApplication(name string) ipakku.ApplicationBootBuilder {
 	}
 	return boot
 }
+
+// bannerPlaceholderPattern banner中变量占位符 ${key}
+var bannerPlaceholderPattern = regexp.MustCompile(`\$\{([^}]+)\}`)
 
 // ApplicationBootBuilder 程序启动引导
 type ApplicationBootBuilder struct {
@@ -96,15 +100,18 @@ func (boot *ApplicationBootBuilder) BootStart() ipakku.PakkuApplication {
 
 	if boot.pkconf.showBanner {
 		boot.printBanner()
+
+	} else {
+
+		cwd, _ := os.Getwd()
+		instanceID := strings.ToUpper(boot.loader.GetInstanceID())
+		name := boot.loader.GetParam(ipakku.PARAMS_KEY_APPNAME).ToString(ipakku.DEFT_VAL_APPNAME)
+		fmt.Printf("pid: %d\r\n", os.Getpid())
+		fmt.Printf("name: %s\r\n", name)
+		fmt.Printf("instance: %s\r\n", instanceID)
+		fmt.Printf("cwd: %s\r\n\r\n", cwd)
 	}
 
-	cwd, _ := os.Getwd()
-	instanceID := strings.ToUpper(boot.loader.GetInstanceID())
-	name := boot.loader.GetParam(ipakku.PARAMS_KEY_APPNAME).ToString(ipakku.DEFT_VAL_APPNAME)
-	fmt.Printf("pid: %d\r\n", os.Getpid())
-	fmt.Printf("name: %s\r\n", name)
-	fmt.Printf("instance: %s\r\n", instanceID)
-	fmt.Printf("cwd: %s\r\n", cwd)
 	boot.loader.Loads(boot.modules...)
 
 	boot.pakapp = &PakkuApplication{
@@ -156,29 +163,69 @@ func (boot *ApplicationBootBuilder) getModuleName(mt ipakku.Module) string {
 	}
 }
 
+// resolveBannerPlaceholders 解析banner文本中的变量占位符${key}, 通过loader.GetParam(key)获取值进行替换
+// app.name 未设置时使用默认值, 实例内置变量(pid/cwd)取运行时值, 其他参数不存在时保留占位符原文
+func (boot *ApplicationBootBuilder) resolveBannerPlaceholders(banner string) string {
+	return bannerPlaceholderPattern.ReplaceAllStringFunc(banner, func(placeholder string) string {
+		key := placeholder[2 : len(placeholder)-1]
+		switch key {
+		case "pid":
+			return fmt.Sprintf("%d", os.Getpid())
+		case "cwd":
+			if cwd, err := os.Getwd(); nil == err {
+				return cwd
+			}
+			return placeholder
+		default:
+			if val := boot.loader.GetParam(key); !val.IsNill() {
+				if str := val.ToString(""); len(str) > 0 {
+					return str
+				}
+			}
+			return placeholder
+		}
+	})
+}
+
 // printBanner 打印一些特殊记号
 func (boot *ApplicationBootBuilder) printBanner() {
-	bannerPath := ".conf/banner.txt"
-	if !fileutil.IsFile(bannerPath) {
-		banner := "" +
-			"              _    _             \r\n" +
-			"  _ __   __ _| | _| | ___   _    \r\n" +
-			" | '_ \\ / _` | |/ / |/ / | | |   \r\n" +
-			" | |_) | (_| |   <|   <| |_| |   \r\n" +
-			" | .__/ \\__,_|_|\\_\\_|\\_\\__,_|   \r\n" +
-			" |_|                          "
 
-		if err := fileutil.WriteTextFile(bannerPath, banner); nil != err {
-			logs.Error(err)
-		} else {
-			fmt.Println(banner)
-		}
-	} else {
+	// 优先尝试读取应用名称对应的banner文件
+	bannerPath := "banner.txt"
+	if !fileutil.IsFile(bannerPath) {
+		name := boot.loader.GetParam(ipakku.PARAMS_KEY_APPNAME).ToString(ipakku.DEFT_VAL_APPNAME)
+		bannerPath = name + "-banner.txt"
+	}
+
+	// 如果不存在, 则尝试读取默认banner.txt文件
+	if fileutil.IsFile(bannerPath) {
 		if banner, err := fileutil.ReadFileAsText(bannerPath); nil != err {
 			logs.Error(err)
 		} else {
-			fmt.Println(banner)
+			// 解析banner中的变量占位符${key}后输出
+			fmt.Println(boot.resolveBannerPlaceholders(banner))
 		}
+		return
+	}
+
+	// 如果两个文件都不存在, 则生成默认banner并写入banner.txt
+	banner := "" +
+		"                 _      _            \r\n" +
+		" _ __     __ _  | | __ | | __  _   _ \r\n" +
+		"| '_ \\   / _` | | |/ / | |/ / | | | |\r\n" +
+		"| |_) | | (_| | |   <  |   <  | |_| |\r\n" +
+		"| .__/   \\__,_| |_|\\_\\ |_|\\_\\  \\__,_|\r\n" +
+		"|_|   \r\n" +
+		"pid: ${pid}\r\n" +
+		"name: ${app.name}\r\n" +
+		"instance: ${app.instance-id}\r\n" +
+		"cwd: ${cwd}\r\n"
+
+	if err := fileutil.WriteTextFile(bannerPath, banner); nil != err {
+		logs.Error(err)
+	} else {
+		// 解析banner中的变量占位符${key}后输出
+		fmt.Println(boot.resolveBannerPlaceholders(banner))
 	}
 }
 

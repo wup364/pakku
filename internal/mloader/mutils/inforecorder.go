@@ -33,7 +33,7 @@ type InfoRecorder struct {
 
 // Init 初始化解析器
 func (config *InfoRecorder) Init(appName string) error {
-	return config.InitConfig(fmt.Sprintf(".conf/%s_modules.json", appName))
+	return config.InitConfig(fmt.Sprintf(".conf/%s.modules", appName))
 }
 
 // InitConfig 初始化解析器

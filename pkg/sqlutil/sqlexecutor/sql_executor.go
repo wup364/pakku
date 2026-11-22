@@ -77,6 +77,12 @@ type SqlTxExecutor interface {
 	// Rollback 回滚事务
 	Rollback() error
 
+	// RollbackIfNotCommitted 回滚事务, 如果没有提交成功
+	RollbackIfNotCommitted() error
+
 	// RollbackSilence 回滚事务, 不返回错误, 仅记录日志
 	RollbackSilence()
+
+	// RollbackSilenceIfNotCommitted  回滚事务, 如果没有提交成功, 不返回错误, 仅记录日志
+	RollbackSilenceIfNotCommitted()
 }

@@ -1,0 +1,24 @@
+{
+    "remark": "这是一个示例配置文件, 演示如何配置静态页面服务. 使用时将文件名重命名为 pakku-static-pages.json",
+    "version": "1.0",
+    "redirect": {
+        "path": "/",
+        "target": "/pakku-ui",
+        "status": 307
+    },
+    "staticFiles": [
+        {
+            "path": "/pakku-ui/main",
+            "filePath": "webapps/index.html"
+        },
+        {
+            "path": "/pakku-ui/manage",
+            "filePath": "webapps/index.html"
+        }
+    ],
+    "staticDirectory": {
+        "path": "/pakku-ui",
+        "directory": "webapps"
+    },
+    "enableCORS": false
+}
