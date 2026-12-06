@@ -85,7 +85,7 @@ func (config *Config) GetConfig(key string) (res utypes.Object) {
 	}
 	var temp any
 	keyLength := len(keys)
-	for i := 0; i < keyLength; i++ {
+	for i := range keyLength {
 		// last key
 		if i == keyLength-1 {
 			if i == 0 {
@@ -132,7 +132,7 @@ func (config *Config) SetConfig(key string, value any) error {
 	keys := strings.Split(key, ".")
 	keyLength := len(keys)
 	var temp any
-	for i := 0; i < keyLength; i++ {
+	for i := range keyLength {
 		// last key
 		if i == keyLength-1 {
 			if i == 0 {
@@ -171,44 +171,49 @@ func (config *Config) SetConfig(key string, value any) error {
 }
 
 // readFileAsJSON 读取Json文件
-func (config *Config) readFileAsJSON(path string, v any) error {
+func (config *Config) readFileAsJSON(path string, v any) (err error) {
 	if len(path) == 0 {
 		return fileutil.PathNotExist("ReadFileAsJSON", path)
 	}
-	fp, err := os.OpenFile(path, os.O_RDONLY, 0)
+
+	var fp *os.File
+	if fp, err = os.OpenFile(path, os.O_RDONLY, 0); nil != err {
+		return
+	}
+
 	defer func() {
-		if nil != fp {
-			fp.Close()
+		if cerr := fp.Close(); err == nil {
+			err = cerr
 		}
 	}()
 
-	if err == nil {
-		decoder := json.NewDecoder(fp)
-		decoder.UseNumber()
-		return decoder.Decode(v)
-	}
-	return err
+	decoder := json.NewDecoder(fp)
+	decoder.UseNumber()
+	return decoder.Decode(v)
 }
 
 // writeFileAsJSON 写入Json文件
-func (config *Config) writeFileAsJSON(path string, v any) error {
+func (config *Config) writeFileAsJSON(path string, v any) (err error) {
 	if len(path) == 0 {
 		return fileutil.PathNotExist("WriteFileAsJSON", path)
 	}
-	fp, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0666)
+
+	var data []byte
+	if data, err = json.MarshalIndent(v, "", "  "); err != nil {
+		return
+	}
+
+	fp, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return
+	}
+
 	defer func() {
-		if nil != fp {
-			fp.Close()
+		if cerr := fp.Close(); err == nil {
+			err = cerr
 		}
 	}()
 
-	if err == nil {
-		data, err := json.Marshal(v)
-		if err == nil {
-			_, err := fp.Write(data)
-			return err
-		}
-		return err
-	}
-	return err
+	_, err = fp.Write(data)
+	return
 }

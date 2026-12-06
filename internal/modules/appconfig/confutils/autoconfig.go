@@ -30,7 +30,46 @@ func (av *AutoValueOfBeanUtil) ScanAndAutoConfig(ptr any) (err error) {
 		return errors.New("only pointer objects are supported")
 	}
 
-	return av.scanAndAutoConfig(ptr, "")
+	if err = av.scanAndAutoConfig(ptr, ""); nil != err {
+		return
+	}
+	return av.scanAndAutoConfigInner(reflect.ValueOf(ptr), 0)
+}
+
+// scanAndAutoConfigInner 穿透匿名(内嵌)/内联嵌套结构体, 原地扫描并配置其中的 @autoConfig 字段
+func (av *AutoValueOfBeanUtil) scanAndAutoConfigInner(obj reflect.Value, depth int) (err error) {
+
+	var fields []reflect.StructField
+	if fields = reflectutil.GetAnonymousOrNoneTypeNameField(obj); len(fields) == 0 {
+		return
+	}
+	for i := 0; i < len(fields); i++ {
+		// 字段自身带 @autoConfig: 由 scanAndAutoConfig 按原有语义处理(整字段重建), 这里不重复处理
+		if _, ok := fields[i].Tag.Lookup(ipakku.STAG_AUTOCONFIG); ok {
+			continue
+		}
+		// 只穿透结构体字段(指针等其它类型不穿透, 与 @autowired 的处理保持一致)
+		if fields[i].Type.Kind() != reflect.Struct {
+			continue
+		}
+
+		var refval reflect.Value
+		if refval, err = reflectutil.GetStructFieldRefValue(obj, fields[i].Name); nil != err {
+			logs.Errorf("> AutoConfig %s [err=%s] ", fields[i].Name, err.Error())
+			return
+		} else if !refval.IsValid() || refval.Kind() != reflect.Struct {
+			continue
+		}
+
+		inner := reflect.NewAt(refval.Type(), unsafe.Pointer(refval.UnsafeAddr()))
+		if err = av.scanAndAutoConfig(inner, ""); nil != err {
+			return
+		}
+		if err = av.scanAndAutoConfigInner(inner, depth+1); nil != err {
+			return
+		}
+	}
+	return
 }
 
 // ScanAndAutoValue 扫描带有@value标签的字段, 并完成其配置

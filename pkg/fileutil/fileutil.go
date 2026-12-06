@@ -393,98 +393,68 @@ func ReadFileAsJSON(path string, v any) error {
 	if len(path) == 0 {
 		return PathNotExist("ReadFileAsJSON", path)
 	}
-	fp, err := os.OpenFile(path, os.O_RDONLY, 0)
-	defer func() {
-		if nil != fp {
-			fp.Close()
-		}
-	}()
-
-	if err == nil {
-		st, stErr := fp.Stat()
-		if stErr == nil {
-			data := make([]byte, st.Size())
-			_, err = fp.Read(data)
-			if err == nil {
-				return json.Unmarshal(data, v)
-			}
-		} else {
-			err = stErr
-		}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
 	}
-	return err
+	if err := json.Unmarshal(b, v); err != nil {
+		return fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	return nil
 }
 
 // WriteFileAsJSON 写入Json文件
 func WriteFileAsJSON(path string, v any) error {
+	return WriteFileAsJSONIndent(path, v, "", "")
+}
+
+func WriteFileAsJSONIndent(path string, v any, prefix, indent string) (err error) {
 	if len(path) == 0 {
-		return PathNotExist("WriteFileAsJSON", path)
+		return PathNotExist("WriteFileAsJSONIndent", path)
 	}
-	fp, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0666)
+
+	var data []byte
+	if prefix == "" && indent == "" {
+		data, err = json.Marshal(v)
+	} else {
+		data, err = json.MarshalIndent(v, prefix, indent)
+	}
+	if err != nil {
+		return err
+	}
+
+	fp, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	if err != nil {
+		return err
+	}
 	defer func() {
-		if nil != fp {
-			fp.Close()
+		if cerr := fp.Close(); err == nil {
+			err = cerr
 		}
 	}()
 
-	if err == nil {
-		data, err := json.Marshal(v)
-		if err == nil {
-			_, err := fp.Write(data)
-			return err
-		}
-		return err
-	}
-	return err
+	_, err = fp.Write(data)
+	return
 }
 
-// ReadFileAsText 读取Json文件
+// ReadFileAsText 读取文本文件
 func ReadFileAsText(path string) (string, error) {
 	if len(path) == 0 {
 		return "", PathNotExist("ReadFileAsText", path)
 	}
-	fp, err := os.OpenFile(path, os.O_RDONLY, 0)
-	defer func() {
-		if nil != fp {
-			fp.Close()
-		}
-	}()
-
-	if err == nil {
-		st, stErr := fp.Stat()
-		if stErr == nil {
-			data := make([]byte, st.Size())
-			_, err = fp.Read(data)
-			if err == nil {
-				return string(data), nil
-			}
-		} else {
-			err = stErr
-		}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
 	}
-	return "", err
+	return string(b), nil
 }
 
 // WriteTextFile 写入文本文件
 func WriteTextFile(path, text string) error {
 	if len(path) == 0 {
-		return PathNotExist("WriteFile", path)
+		return PathNotExist("WriteTextFile", path)
 	}
-	fp, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0666)
-	defer func() {
-		if nil != fp {
-			fp.Close()
-		}
-	}()
-
-	if err == nil {
-		if err == nil {
-			_, err := fp.Write([]byte(text))
-			return err
-		}
-		return err
-	}
-	return err
+	return os.WriteFile(path, []byte(text), 0o644)
 }
 
 // GetSHA256 获取sha256
